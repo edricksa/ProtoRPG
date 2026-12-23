@@ -278,5 +278,6 @@ int main(int argc, char *argv[])
         FREE(enemies);
     }
     map_free(map_grid, row_count);
+    print_memory_report();
     return exit_code;
 }

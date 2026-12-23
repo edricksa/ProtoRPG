@@ -5,6 +5,7 @@
 #include "memory_tracker.h"
 #include "map.h"
 #include "engine.h"
+#include "combat.h"
 #include "inventory.h"
 
 #define MAX_LEVEL     10
@@ -15,6 +16,7 @@ int main(int argc, char *argv[])
     char **map_grid;
     char **next_grid;
     ItemNode *inventory_head;
+    Player player;
     char map_path[MAP_PATH_MAX];
     char log_message[128];
     const char *direction_name;
@@ -34,6 +36,9 @@ int main(int argc, char *argv[])
     map_grid = NULL;
     next_grid = NULL;
     inventory_head = NULL;
+    memset(&player, 0, sizeof(player));
+    player.hp = 100;
+    player.max_hp = 100;
     direction_name = "";
     row_count = 0;
     column_count = 0;
@@ -121,9 +126,10 @@ int main(int argc, char *argv[])
         system("clear");
 #endif
         printf("==================================================\n");
-        printf(" TERMINAL DUNGEON - LEVEL %d (INVENTORY PART 1)\n", level_number);
+        printf(" TERMINAL DUNGEON - LEVEL %d (INVENTORY PART 2)\n", level_number);
         printf("==================================================\n");
-        printf(" [STATS] Moves: %d\n", moves);
+        printf(" [STATS] HP: %d/%d | Gold: %d | Score: %d | Moves: %d\n",
+               player.hp, player.max_hp, player.gold, player.score, moves);
         printf("--------------------------------------------------\n");
         printf(" [MAP]\n");
         for (row_index = 0; row_index < row_count; row_index++) {
@@ -142,7 +148,7 @@ int main(int argc, char *argv[])
         printf("--------------------------------------------------\n");
         printf(" [LOG] %s\n\n", log_message);
         printf(" Controls: [W] Up, [S] Down, [A] Left, [D] Right\n");
-        printf(" Action: [Q] Quit (Use/Sell & Combat WIP)\n\n");
+        printf(" Actions: [I] Use Potion, [X] Sell Item, [Q] Quit (Combat WIP)\n\n");
         printf(" Enter command: ");
         fflush(stdout);
 
@@ -192,8 +198,10 @@ int main(int argc, char *argv[])
             } else {
                 sprintf(log_message, "You moved %s.", direction_name);
             }
-        } else if (command == 'i' || command == 'x') {
-            strcpy(log_message, "Use/Sell is not implemented yet.");
+        } else if (command == 'i') {
+            inventory_use(&inventory_head, &inventory_count, &player, log_message);
+        } else if (command == 'x') {
+            inventory_sell(&inventory_head, &inventory_count, &player, log_message);
         } else {
             strcpy(log_message, "Unknown command.");
         }
@@ -202,7 +210,8 @@ int main(int argc, char *argv[])
     if (game_won) {
         printf("\n %s\n", log_message);
     }
-    printf("\n Level reached: %d | Moves: %d\n", level_number, moves);
+    printf("\n Level reached: %d | Moves: %d | Gold: %d | Score: %d\n",
+           level_number, moves, player.gold, player.score);
 
     inventory_clear(inventory_head);
     map_free(map_grid, row_count);

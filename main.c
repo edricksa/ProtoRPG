@@ -4,6 +4,7 @@
 #include <ctype.h>
 #include "memory_tracker.h"
 #include "map.h"
+#include "engine.h"
 
 #define MAX_LEVEL     10
 #define MAP_PATH_MAX  256
@@ -14,18 +15,22 @@ int main(int argc, char *argv[])
     char **next_grid;
     char map_path[MAP_PATH_MAX];
     char log_message[128];
+    const char *direction_name;
     char command;
     int row_count, column_count;
     int next_row_count, next_column_count;
     int row_index, column_index;
     int player_x, player_y;
     int next_player_x, next_player_y;
+    int moves;
     int level_number, next_level_number;
     int level_change_pending, level_ready, player_found;
-    int game_running, exit_code;
+    int game_running, game_won, exit_code;
+    int move_result;
 
     map_grid = NULL;
     next_grid = NULL;
+    direction_name = "";
     row_count = 0;
     column_count = 0;
     next_row_count = 0;
@@ -34,13 +39,16 @@ int main(int argc, char *argv[])
     player_y = 0;
     next_player_x = 0;
     next_player_y = 0;
+    moves = 0;
     level_number = 0;
     next_level_number = 1;
     level_change_pending = 1;
     level_ready = 0;
     player_found = 0;
     game_running = 1;
+    game_won = 0;
     exit_code = 0;
+    move_result = MOVE_BLOCKED;
     log_message[0] = '\0';
 
     if (argc > 1) {
@@ -89,7 +97,7 @@ int main(int argc, char *argv[])
                 player_x = next_player_x;
                 player_y = next_player_y;
                 level_number = next_level_number;
-                sprintf(log_message, "Loaded level %d.", level_number);
+                sprintf(log_message, "You enter level %d.", level_number);
             } else if (map_grid == NULL) {
                 exit_code = 1;
                 game_running = 0;
@@ -108,8 +116,11 @@ int main(int argc, char *argv[])
         system("clear");
 #endif
         printf("==================================================\n");
-        printf(" TERMINAL DUNGEON - LEVEL %d (MAP ONLY)\n", level_number);
+        printf(" TERMINAL DUNGEON - LEVEL %d (MAP + ENGINE)\n", level_number);
         printf("==================================================\n");
+        printf(" [STATS] Moves: %d\n", moves);
+        printf("--------------------------------------------------\n");
+        printf(" [MAP]\n");
         for (row_index = 0; row_index < row_count; row_index++) {
             printf(" ");
             for (column_index = 0; column_index < column_count; column_index++) {
@@ -122,8 +133,9 @@ int main(int argc, char *argv[])
             putchar('\n');
         }
         printf("--------------------------------------------------\n");
-        printf(" [LOG] %s\n", log_message);
-        printf(" [Q] Quit\n");
+        printf(" [LOG] %s\n\n", log_message);
+        printf(" Controls: [W] Up, [S] Down, [A] Left, [D] Right\n");
+        printf(" Action: [Q] Quit (Combat & Inventory WIP)\n\n");
         printf(" Enter command: ");
         fflush(stdout);
 
@@ -134,10 +146,55 @@ int main(int argc, char *argv[])
 
         if (command == 'q') {
             game_running = 0;
+        } else if (command == 'w' || command == 'a' || command == 's' || command == 'd') {
+            if (command == 'w') {
+                direction_name = "North";
+            } else if (command == 's') {
+                direction_name = "South";
+            } else if (command == 'a') {
+                direction_name = "West";
+            } else {
+                direction_name = "East";
+            }
+
+            move_result = engine_move(map_grid, row_count, column_count,
+                                      &player_x, &player_y, command);
+
+            if (move_result != MOVE_BLOCKED) {
+                moves = moves + 1;
+            }
+
+            if (move_result == MOVE_BLOCKED) {
+                strcpy(log_message, "Path blocked.");
+            } else if (move_result == MOVE_ITEM) {
+                strcpy(log_message, "Found an item (inventory not implemented yet).");
+            } else if (move_result == MOVE_STAIRS) {
+                if (level_number >= MAX_LEVEL) {
+                    game_won = 1;
+                    game_running = 0;
+                    strcpy(log_message, "You escaped the dungeon!");
+                } else {
+                    next_level_number = level_number + 1;
+                    sprintf(map_path, "maps/level%d.map", next_level_number);
+                    level_change_pending = 1;
+                    strcpy(log_message, "You descend the stairs...");
+                }
+            } else if (move_result == MOVE_ENEMY) {
+                strcpy(log_message, "Enemy spotted (combat not implemented yet).");
+            } else {
+                sprintf(log_message, "You moved %s.", direction_name);
+            }
+        } else if (command == 'i' || command == 'x') {
+            strcpy(log_message, "Inventory system is not implemented yet.");
         } else {
-            strcpy(log_message, "Only map loading is implemented.");
+            strcpy(log_message, "Unknown command.");
         }
     }
+
+    if (game_won) {
+        printf("\n %s\n", log_message);
+    }
+    printf("\n Level reached: %d | Moves: %d\n", level_number, moves);
 
     map_free(map_grid, row_count);
     print_memory_report();

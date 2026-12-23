@@ -1,12 +1,16 @@
 # ==========================================
-# Level 1: The Starter Dungeon
-# Legend: # = Wall, . = Path, P = Player
+# Level 1: The beninggining of the adventure
+# Legend: # = Wall, . = Path, P = Player, > = Stairs, E = Enemy
+# Potions: m = Minor, M = Health, G = Greater. Loot: S, R, T
 # ==========================================
-###########
-#P........#
-#..E......#
-#.........#
-###########
+ ############
+ #P....S....#
+ ##########.#
+   #....E...#
+   #.########
+   #...M...>#
+   ##########
 ===
-Author: Boen
-
+Author: Gilbert Boen
+Difficulty: Easy
+Version: 2.0

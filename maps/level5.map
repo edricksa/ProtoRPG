@@ -1,0 +1,24 @@
+# ==========================================
+# Level 5: think wisely
+# Legend: # = Wall, . = Path, P = Player, > = Stairs, E = Enemy
+# Potions: m = Minor, M = Health, G = Greater. Loot: S, R, T
+# ==========================================
+       ###      
+       #>#      
+       #E#      
+       #E#      
+     ###E###    
+     #M....#    
+ #####EE#EE#####
+ #M.E...#...E.G#
+ #####..#..#####
+     #m...S#    
+     ###.###    
+       #E#      
+       #.#      
+       #P#      
+       ###      
+===
+Author: Edrick
+Difficulty: just think
+Version: 1.0

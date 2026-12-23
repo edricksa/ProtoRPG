@@ -1,0 +1,20 @@
+# ==========================================
+# Level 3: The Ring and the Vault
+# Legend: # = Wall, . = Path, P = Player, > = Stairs, E = Enemy
+# Potions: m = Minor, M = Health, G = Greater. Loot: S, R, T
+# ==========================================
+ ###############
+ #P.......E....#
+ #.###########.#
+ #.##.......##.#
+ #.##.......##.#
+ #..E..G.T..##.#
+ #.##.......##.#
+ #.##.......##.#
+ #.###########.#
+ #....E.......>#
+ ###############
+===
+Author: Gilbert Boen
+Difficulty: Normal
+Version: 1.0

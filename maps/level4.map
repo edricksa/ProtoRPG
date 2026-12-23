@@ -1,0 +1,20 @@
+# ==========================================
+# Level 4: no no misclick
+# Legend: # = Wall, . = Path, P = Player, > = Stairs, E = Enemy
+# Potions: m = Minor, M = Health, G = Greater. Loot: S, R, T
+# ==========================================
+ ###########
+ #P.....T..#
+ ########E.#
+ #.m.....#.#
+ #.E####E#.#
+ #.#..>#.#E# 
+ #.#.###.#E#
+ #.#.S...#m#
+ #EE#####E.#
+ #.....M...#
+ ###########
+===
+Author: Edrick
+Difficulty: careful bru
+Version: 2.0

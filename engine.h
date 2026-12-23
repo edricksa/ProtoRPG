@@ -15,7 +15,6 @@
  * MOVE_STAIRS (stepped on '>') or MOVE_ENEMY (an enemy is on that tile,
  * player does not move).
  */
-int engine_move(char **map_grid, int row_count, int column_count,
-                int *player_x, int *player_y, char direction);
+int engine_move(char **map_grid, int row_count, int column_count, int *player_x, int *player_y, char direction);
 
 #endif

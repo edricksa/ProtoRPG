@@ -15,6 +15,8 @@ int main(int argc, char *argv[])
 {
     char **map_grid;
     char **next_grid;
+    Enemy *enemies;
+    Enemy *next_enemies;
     ItemNode *inventory_head;
     Player player;
     char map_path[MAP_PATH_MAX];
@@ -26,19 +28,20 @@ int main(int argc, char *argv[])
     int row_index, column_index;
     int player_x, player_y;
     int next_player_x, next_player_y;
+    int target_x, target_y;
+    int enemy_count, next_enemy_count, enemy_index;
     int inventory_count;
-    int moves;
     int level_number, next_level_number;
     int level_change_pending, level_ready, player_found;
     int game_running, game_won, exit_code;
-    int move_result;
+    int move_result, combat_result;
 
     map_grid = NULL;
     next_grid = NULL;
+    enemies = NULL;
+    next_enemies = NULL;
     inventory_head = NULL;
-    memset(&player, 0, sizeof(player));
-    player.hp = 100;
-    player.max_hp = 100;
+    inventory_count = 0;
     direction_name = "";
     row_count = 0;
     column_count = 0;
@@ -48,8 +51,11 @@ int main(int argc, char *argv[])
     player_y = 0;
     next_player_x = 0;
     next_player_y = 0;
-    inventory_count = 0;
-    moves = 0;
+    target_x = 0;
+    target_y = 0;
+    enemy_count = 0;
+    next_enemy_count = 0;
+    enemy_index = 0;
     level_number = 0;
     next_level_number = 1;
     level_change_pending = 1;
@@ -59,8 +65,13 @@ int main(int argc, char *argv[])
     game_won = 0;
     exit_code = 0;
     move_result = MOVE_BLOCKED;
+    combat_result = COMBAT_ONGOING;
     log_message[0] = '\0';
 
+    combat_init_player(&player);
+
+    /* first level: the file given on the command line, else the campaign start.
+       (argv, not stdin, so the auto-grader's piped commands aren't eaten) */
     if (argc > 1) {
         if (strlen(argv[1]) >= MAP_PATH_MAX) {
             printf("Error: map path is too long.\n");
@@ -72,13 +83,17 @@ int main(int argc, char *argv[])
     }
 
     while (game_running) {
+        /* ---- LEVEL LOADING (also used for the very first level) ---- */
         if (level_change_pending) {
             level_change_pending = 0;
             level_ready = 0;
             player_found = 0;
             next_grid = NULL;
+            next_enemies = NULL;
+            next_enemy_count = 0;
 
             if (map_load(map_path, &next_grid, &next_row_count, &next_column_count) == 0) {
+                /* find P, remember it, and turn the tile back into floor */
                 for (row_index = 0; row_index < next_row_count && !player_found; row_index++) {
                     for (column_index = 0; column_index < next_column_count; column_index++) {
                         if (next_grid[row_index][column_index] == 'P') {
@@ -94,21 +109,32 @@ int main(int argc, char *argv[])
                 if (!player_found) {
                     printf("Error: map '%s' has no player start 'P'.\n", map_path);
                     map_free(next_grid, next_row_count);
-                } else {
+                } else if (combat_load_enemies(next_grid, next_row_count, next_column_count,
+                                               &next_enemies, &next_enemy_count) == 0) {
                     level_ready = 1;
+                } else {
+                    map_free(next_grid, next_row_count);
                 }
             }
 
             if (level_ready) {
+                /* the new level is fully built, so it is now safe to free the old one */
+                if (enemies != NULL) {
+                    FREE(enemies);
+                }
                 map_free(map_grid, row_count);
+
                 map_grid = next_grid;
                 row_count = next_row_count;
                 column_count = next_column_count;
+                enemies = next_enemies;
+                enemy_count = next_enemy_count;
                 player_x = next_player_x;
                 player_y = next_player_y;
                 level_number = next_level_number;
                 sprintf(log_message, "You enter level %d.", level_number);
             } else if (map_grid == NULL) {
+                /* the very first level failed: nothing to play */
                 exit_code = 1;
                 game_running = 0;
             } else {
@@ -120,16 +146,19 @@ int main(int argc, char *argv[])
             }
         }
 
+        /* ---- 4. RENDER (done first so the opening screen shows) ---- */
 #ifdef _WIN32
         system("cls");
 #else
         system("clear");
 #endif
         printf("==================================================\n");
-        printf(" TERMINAL DUNGEON - LEVEL %d (INVENTORY PART 2)\n", level_number);
+        printf(" TERMINAL DUNGEON - LEVEL %d\n", level_number);
         printf("==================================================\n");
-        printf(" [STATS] HP: %d/%d | Gold: %d | Score: %d | Moves: %d\n",
-               player.hp, player.max_hp, player.gold, player.score, moves);
+        printf(" [STATUS] HP: %d/%d | ATK: %d | DEF: %d\n",
+               player.hp, player.max_hp, player.attack, player.defense);
+        printf(" [STATS] Gold: %d | Kills: %d | Moves: %d | Score: %d\n",
+               player.gold, player.kills, player.moves, player.score);
         printf("--------------------------------------------------\n");
         printf(" [MAP]\n");
         for (row_index = 0; row_index < row_count; row_index++) {
@@ -148,38 +177,49 @@ int main(int argc, char *argv[])
         printf("--------------------------------------------------\n");
         printf(" [LOG] %s\n\n", log_message);
         printf(" Controls: [W] Up, [S] Down, [A] Left, [D] Right\n");
-        printf(" Actions: [I] Use Potion, [X] Sell Item, [Q] Quit (Combat WIP)\n\n");
+        printf(" Action: [I] Use Item, [X] Sell Item, [Q] Quit\n\n");
         printf(" Enter command: ");
         fflush(stdout);
 
+        /* ---- 1. READ INPUT (EOF on piped input ends the game cleanly) ---- */
         if (scanf(" %c", &command) != 1) {
             break;
         }
         command = (char)tolower((unsigned char)command);
 
+        /* ---- 2 + 3. VALIDATE, PROCESS, UPDATE STATE ---- */
         if (command == 'q') {
             game_running = 0;
         } else if (command == 'w' || command == 'a' || command == 's' || command == 'd') {
+            /* the tile the player is trying to enter (used if it holds an enemy) */
+            target_x = player_x;
+            target_y = player_y;
             if (command == 'w') {
                 direction_name = "North";
+                target_y = player_y - 1;
             } else if (command == 's') {
                 direction_name = "South";
+                target_y = player_y + 1;
             } else if (command == 'a') {
                 direction_name = "West";
+                target_x = player_x - 1;
             } else {
                 direction_name = "East";
+                target_x = player_x + 1;
             }
 
             move_result = engine_move(map_grid, row_count, column_count,
                                       &player_x, &player_y, command);
 
+            /* every step or attack that is not blocked costs one move */
             if (move_result != MOVE_BLOCKED) {
-                moves = moves + 1;
+                player.moves = player.moves + 1;
             }
 
             if (move_result == MOVE_BLOCKED) {
                 strcpy(log_message, "Path blocked.");
             } else if (move_result == MOVE_ITEM) {
+                /* the player is now standing on the item tile */
                 inventory_pickup(&inventory_head, &inventory_count, map_grid,
                                  player_x, player_y, log_message);
             } else if (move_result == MOVE_STAIRS) {
@@ -194,7 +234,25 @@ int main(int argc, char *argv[])
                     strcpy(log_message, "You descend the stairs...");
                 }
             } else if (move_result == MOVE_ENEMY) {
-                strcpy(log_message, "Enemy spotted (combat not implemented yet).");
+                /* find which enemy stands on the target tile */
+                for (enemy_index = 0; enemy_index < enemy_count; enemy_index++) {
+                    if (enemies[enemy_index].x == target_x &&
+                        enemies[enemy_index].y == target_y) {
+                        break;
+                    }
+                }
+
+                if (enemy_index < enemy_count) {
+                    combat_result = combat_attack(&player, &enemies[enemy_index], log_message);
+                    if (combat_result == COMBAT_ENEMY_DEAD) {
+                        /* remove the dead enemy from the map */
+                        map_grid[target_y][target_x] = '.';
+                    } else if (combat_result == COMBAT_PLAYER_DEAD) {
+                        game_running = 0;
+                    }
+                } else {
+                    strcpy(log_message, "An enemy blocks your way.");
+                }
             } else {
                 sprintf(log_message, "You moved %s.", direction_name);
             }
@@ -209,12 +267,16 @@ int main(int argc, char *argv[])
 
     if (game_won) {
         printf("\n %s\n", log_message);
+    } else if (player.hp <= 0) {
+        printf("\n %s\n GAME OVER\n", log_message);
     }
-    printf("\n Level reached: %d | Moves: %d | Gold: %d | Score: %d\n",
-           level_number, moves, player.gold, player.score);
+    printf("\n Level reached: %d | Final score: %d | Gold: %d | Kills: %d | Moves: %d\n",
+           level_number, player.score, player.gold, player.kills, player.moves);
 
     inventory_clear(inventory_head);
+    if (enemies != NULL) {
+        FREE(enemies);
+    }
     map_free(map_grid, row_count);
-    print_memory_report();
     return exit_code;
 }

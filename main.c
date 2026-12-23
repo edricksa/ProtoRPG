@@ -5,6 +5,7 @@
 #include "memory_tracker.h"
 #include "map.h"
 #include "engine.h"
+#include "inventory.h"
 
 #define MAX_LEVEL     10
 #define MAP_PATH_MAX  256
@@ -13,6 +14,7 @@ int main(int argc, char *argv[])
 {
     char **map_grid;
     char **next_grid;
+    ItemNode *inventory_head;
     char map_path[MAP_PATH_MAX];
     char log_message[128];
     const char *direction_name;
@@ -22,6 +24,7 @@ int main(int argc, char *argv[])
     int row_index, column_index;
     int player_x, player_y;
     int next_player_x, next_player_y;
+    int inventory_count;
     int moves;
     int level_number, next_level_number;
     int level_change_pending, level_ready, player_found;
@@ -30,6 +33,7 @@ int main(int argc, char *argv[])
 
     map_grid = NULL;
     next_grid = NULL;
+    inventory_head = NULL;
     direction_name = "";
     row_count = 0;
     column_count = 0;
@@ -39,6 +43,7 @@ int main(int argc, char *argv[])
     player_y = 0;
     next_player_x = 0;
     next_player_y = 0;
+    inventory_count = 0;
     moves = 0;
     level_number = 0;
     next_level_number = 1;
@@ -116,7 +121,7 @@ int main(int argc, char *argv[])
         system("clear");
 #endif
         printf("==================================================\n");
-        printf(" TERMINAL DUNGEON - LEVEL %d (MAP + ENGINE)\n", level_number);
+        printf(" TERMINAL DUNGEON - LEVEL %d (INVENTORY PART 1)\n", level_number);
         printf("==================================================\n");
         printf(" [STATS] Moves: %d\n", moves);
         printf("--------------------------------------------------\n");
@@ -133,9 +138,11 @@ int main(int argc, char *argv[])
             putchar('\n');
         }
         printf("--------------------------------------------------\n");
+        inventory_print(inventory_head, inventory_count);
+        printf("--------------------------------------------------\n");
         printf(" [LOG] %s\n\n", log_message);
         printf(" Controls: [W] Up, [S] Down, [A] Left, [D] Right\n");
-        printf(" Action: [Q] Quit (Combat & Inventory WIP)\n\n");
+        printf(" Action: [Q] Quit (Use/Sell & Combat WIP)\n\n");
         printf(" Enter command: ");
         fflush(stdout);
 
@@ -167,7 +174,8 @@ int main(int argc, char *argv[])
             if (move_result == MOVE_BLOCKED) {
                 strcpy(log_message, "Path blocked.");
             } else if (move_result == MOVE_ITEM) {
-                strcpy(log_message, "Found an item (inventory not implemented yet).");
+                inventory_pickup(&inventory_head, &inventory_count, map_grid,
+                                 player_x, player_y, log_message);
             } else if (move_result == MOVE_STAIRS) {
                 if (level_number >= MAX_LEVEL) {
                     game_won = 1;
@@ -185,7 +193,7 @@ int main(int argc, char *argv[])
                 sprintf(log_message, "You moved %s.", direction_name);
             }
         } else if (command == 'i' || command == 'x') {
-            strcpy(log_message, "Inventory system is not implemented yet.");
+            strcpy(log_message, "Use/Sell is not implemented yet.");
         } else {
             strcpy(log_message, "Unknown command.");
         }
@@ -196,6 +204,7 @@ int main(int argc, char *argv[])
     }
     printf("\n Level reached: %d | Moves: %d\n", level_number, moves);
 
+    inventory_clear(inventory_head);
     map_free(map_grid, row_count);
     print_memory_report();
     return exit_code;

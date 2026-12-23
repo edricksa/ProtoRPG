@@ -88,19 +88,75 @@ int inventory_pickup(ItemNode **head, int *item_count, char **map_grid,
     return PICKUP_OK;
 }
 
-/*
-int inventory_use()
+int inventory_use(ItemNode **head, int *item_count, Player *player, char *message)
 {
-	
-}
-*/
+    ItemNode *current;
+    ItemNode *previous;
 
-/*
-int inventory_sell()
-{
-	
+    previous = NULL;
+    current = *head;
+
+    /* walk the list until the first item that heals */
+    while (current != NULL && current->heal_amount <= 0) {
+        previous = current;
+        current = current->next;
+    }
+
+    if (current == NULL) {
+        strcpy(message, "You have no usable items.");
+        return 0;
+    }
+
+    /* unlink the node: either the head moves, or the previous node skips it */
+    if (previous == NULL) {
+        *head = current->next;
+    } else {
+        previous->next = current->next;
+    }
+
+    combat_use_potion(player, current->heal_amount, message);
+    FREE(current);
+    *item_count = *item_count - 1;
+    return 1;
 }
-*/
+
+int inventory_sell(ItemNode **head, int *item_count, Player *player, char *message)
+{
+    ItemNode *current;
+    ItemNode *previous;
+    int gold_earned;
+
+    previous = NULL;
+    current = *head;
+
+    /* walk the list until the first item that cannot heal (useless) */
+    while (current != NULL && current->heal_amount > 0) {
+        previous = current;
+        current = current->next;
+    }
+
+    if (current == NULL) {
+        strcpy(message, "You have nothing useless to sell.");
+        return 0;
+    }
+
+    /* unlink the node: either the head moves, or the previous node skips it */
+    if (previous == NULL) {
+        *head = current->next;
+    } else {
+        previous->next = current->next;
+    }
+
+    /* read everything we need BEFORE the node is freed */
+    gold_earned = current->sell_value;
+    player->gold = player->gold + gold_earned;
+    player->score = player->score + gold_earned;
+    sprintf(message, "Sold %s for %d gold.", current->name, gold_earned);
+
+    FREE(current);
+    *item_count = *item_count - 1;
+    return 1;
+}
 
 void inventory_print(ItemNode *head, int item_count)
 {

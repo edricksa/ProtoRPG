@@ -1,4 +1,4 @@
-# Terminal Dungeon
+# ProtoRPG
 
 A modular C dungeon crawler organized by gameplay systems and memory tracking.
 

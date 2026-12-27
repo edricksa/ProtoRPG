@@ -279,5 +279,11 @@ int main(int argc, char *argv[])
     }
     map_free(map_grid, row_count);
     print_memory_report();
+
+    char dummy;
+    printf("\nPress a key + Enter to exit...");
+    fflush(stdout);
+    (void)scanf(" %c", &dummy);
+    
     return exit_code;
 }

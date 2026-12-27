@@ -16,6 +16,30 @@ A modular C dungeon crawler organized by gameplay systems and memory tracking.
 └── maps/             # Dungeon layout files
 ```
 
+## Build (Windows / GCC)
+
+```powershell
+gcc -Wall -Wextra -std=c17 main.c combat.c engine.c inventory.c map.c memory_tracker.c -o dungeon.exe
+```
+
+## Run
+
+From the folder containing `dungeon.exe` and `maps/`:
+
+```powershell
+.\dungeon.exe
+```
+
+Or pass a specific map path:
+
+```powershell
+.\dungeon.exe maps/level1.map
+```
+
+## Distribution
+
+For Windows downloads, package `dungeon.exe` together with the `maps/` folder in a `.zip` archive (or attach it to a GitHub Release) so relative map paths resolve properly.
+
 ---
 
 ## Contributions

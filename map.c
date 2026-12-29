@@ -99,8 +99,8 @@ int map_load(const char *filename, char ***grid, int *total_rows, int *total_col
                     error_flag = 1;
                     break;
                 }
-                /* short rows are padded with wall so nobody can walk into the gap */
-                memset(new_grid[rows_allocated], '#', column_count);
+                /* short rows becomes ' ' */
+                memset(new_grid[rows_allocated], ' ', column_count);
                 new_grid[rows_allocated][column_count] = '\0';
             }
             if (error_flag) {
